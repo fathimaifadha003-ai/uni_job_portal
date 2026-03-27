@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registration & Login</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f2f2f2;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 50px;
+        }
+
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            width: 320px;
+            margin: 10px;
+        }
+
+        h3 {
+            text-align: center;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        #messageRegister, #messageLogin {
+            margin-top: 10px;
+            text-align: center;
+            color: red;
+        }
+
+        hr {
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h3>Register</h3>
+    <input type="text" id="regName" placeholder="Full Name">
+    <input type="email" id="regEmail" placeholder="Email">
+    <input type="password" id="regPassword" placeholder="Password">
+    <select id="regRole">
+        <option value="">Select Role</option>
+        <option value="student">Student</option>
+        <option value="employer">Employer</option>
+        <option value="admin">Admin</option>
+    </select>
+    <button onclick="register()">Register</button>
+    <div id="messageRegister"></div>
+</div>
+
+<div class="container">
+    <h3>Login</h3>
+    <input type="email" id="loginEmail" placeholder="Email">
+    <input type="password" id="loginPassword" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <div id="messageLogin"></div>
+</div>
+
+<script>
+function register() {
+    let name = document.getElementById("regName").value.trim();
+    let email = document.getElementById("regEmail").value.trim();
+    let password = document.getElementById("regPassword").value.trim();
+    let role = document.getElementById("regRole").value;
+
+    let messageDiv = document.getElementById("messageRegister");
+    messageDiv.style.color = "red";
+
+    if (!name || !email || !password || !role) {
+        messageDiv.innerText = "Please fill all fields!";
+        return;
+    }
+
+    let emailPattern = /^[^ ]+@[^ ]+\.[a-z]{2,3}$/;
+    if (!email.match(emailPattern)) {
+        messageDiv.innerText = "Please enter a valid email!";
+        return;
+    }
+
+    if (password.length < 6) {
+        messageDiv.innerText = "Password must be at least 6 characters!";
+        return;
+    }
+
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+    if(users.some(u => u.email === email)) {
+        messageDiv.innerText = "Email already registered!";
+        return;
+    }
+
+    
+    users.push({ name, email, password, role });
+    localStorage.setItem("users", JSON.stringify(users));
+
+    messageDiv.style.color = "green";
+    messageDiv.innerText = "Registered Successfully! You can now login.";
+
+    document.getElementById("regName").value = "";
+    document.getElementById("regEmail").value = "";
+    document.getElementById("regPassword").value = "";
+    document.getElementById("regRole").selectedIndex = 0;
+}
+
+function login() {
+    let email = document.getElementById("loginEmail").value.trim();
+    let password = document.getElementById("loginPassword").value.trim();
+
+    let messageDiv = document.getElementById("messageLogin");
+    messageDiv.style.color = "red";
+
+    if (!email || !password) {
+        messageDiv.innerText = "Please enter email and password!";
+        return;
+    }
+
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+    let user = users.find(u => u.email === email && u.password === password);
+
+    if(user) {
+        localStorage.setItem("registeredUser", JSON.stringify(user));
+        window.location.href = "dashboard.html";
+    } else {
+        messageDiv.innerText = "Invalid email or password!";
+    }
+}
+</script>
+
+</body>
+</html>

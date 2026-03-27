@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f2f2f2;
+    padding: 20px;
+}
+.container {
+    background-color: white;
+    padding: 20px;
+    border-radius: 10px;
+    max-width: 800px;
+    margin: auto;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+h2 { margin-top: 0; }
+button { padding: 8px 12px; margin: 5px 0; cursor: pointer; }
+input, select, textarea { padding: 8px; width: 100%; margin: 5px 0; border-radius: 5px; border: 1px solid #ccc; }
+.job-card { border: 1px solid #ccc; padding: 10px; margin: 10px 0; border-radius: 5px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2 id="welcome"></h2>
+    <button onclick="logout()">Logout</button>
+    <hr>
+	
+	<div id="studentSection" style="display:none;">
+        <h3>AI Recommended Jobs</h3>
+        <div id="aiJobs"></div>
+
+        <h3>Search Jobs</h3>
+        <input type="text" id="searchJobInput" placeholder="Search by job title or company">
+        <button onclick="searchJobs()">Search</button>
+        <div id="searchResults"></div>
+    </div>
+
+    <div id="employerSection" style="display:none;">
+        <h3>Upload Job</h3>
+        <input type="text" id="jobTitle" placeholder="Job Title">
+        <textarea id="jobDesc" placeholder="Job Description"></textarea>
+        <input type="text" id="companyName" placeholder="Company Name">
+        <input type="number" id="jobRating" placeholder="Rating (1-5)" min="1" max="5">
+        <button onclick="addJob()">Add Job</button>
+
+        <h3>All Jobs Uploaded</h3>
+        <div id="employerJobs"></div>
+    </div>
+	
+	<div id="adminSection" style="display:none;">
+        <h3>Student Applications</h3>
+        <div id="adminApplications"></div>
+    </div>
+
+</div>
+
+<script>
+
+let user = JSON.parse(localStorage.getItem('registeredUser'));
+if(!user) {
+    window.location.href = 'index.html';
+}
+document.getElementById("welcome").innerText = `Welcome ${user.name} (${user.role})`;
+
+if(user.role === 'student') {
+    document.getElementById("studentSection").style.display = 'block';
+    loadAIJobs();
+} else if(user.role === 'employer') {
+    document.getElementById("employerSection").style.display = 'block';
+    displayEmployerJobs();
+} else if(user.role === 'admin') {
+    document.getElementById("adminSection").style.display = 'block';
+    displayAdminApplications();
+}
+
+function logout() {
+    localStorage.removeItem('registeredUser');
+    window.location.href = 'index.html';
+}
+
+function loadAIJobs() {
+    let jobs = JSON.parse(localStorage.getItem('jobs')) || [];
+    let aiJobsDiv = document.getElementById('aiJobs');
+    aiJobsDiv.innerHTML = '';
+	jobs.slice(0,3).forEach((job, index) => {
+	let realIndex = jobs.indexOf(job);
+        let div = document.createElement('div');
+        div.className = 'job-card';
+        div.innerHTML = `<strong>${job.title}</strong> <br> Company: ${job.company} <br> Rating: ${job.rating || 'N/A'} <br>
+        <input type="file" id="cv_${index}" accept=".pdf,.doc,.docx"><br>
+		<button onclick="applyJob(${index})">Apply</button>`;
+        aiJobsDiv.appendChild(div);
+		 });
+}
+
+function searchJobs() {
+    let query = document.getElementById('searchJobInput').value.toLowerCase();
+    let jobs = JSON.parse(localStorage.getItem('jobs')) || [];
+    let results = jobs.filter(job => job.title.toLowerCase().includes(query) || job.company.toLowerCase().includes(query));
+    let resultsDiv = document.getElementById('searchResults');
+    resultsDiv.innerHTML = '';
+
+    if(results.length === 0) {
+        resultsDiv.innerText = 'No jobs found.';
+        return;
+    }
+	results.forEach((job) => {
+        let realIndex = jobs.indexOf(job); 
+
+        let div = document.createElement('div');
+        div.className = 'job-card';
+
+        div.innerHTML = `
+        <strong>${job.title}</strong><br>
+        Company: ${job.company}<br>
+        Rating: ${job.rating || 'N/A'}<br>
+
+        <input type="file" id="cv_${realIndex}" accept=".pdf,.doc,.docx"><br>
+        <button onclick="applyJob(${realIndex})">Apply</button>
+        `;
+
+        resultsDiv.appendChild(div);
+    });
+}
+
+function applyJob(index) {
+    let jobs = JSON.parse(localStorage.getItem('jobs')) || [];
+    let job = jobs[index];
+	let fileInput = document.getElementById(`cv_${index}`);
+      if (!fileInput) {
+        alert("File input not found!");
+        return;
+    }
+	let file = fileInput.files[0];
+
+
+    if (!file) {
+        alert("Please upload your CV before applying!");
+        return;
+    }
+
+    let reader = new FileReader();
+
+    reader.onload = function(e) {
+    let cvData = e.target.result;
+	
+    let applications = JSON.parse(localStorage.getItem('applications')) || [];
+	applications.push({
+        student: user.name,
+        studentEmail: user.email,
+        jobTitle: job.title,
+        company: job.company,
+        rating: job.rating || 'N/A',
+		cv: cvData,
+        fileName: file.name
+    });
+    localStorage.setItem('applications', JSON.stringify(applications));
+    alert(`Applied successfully for ${job.title}`);
+};
+  reader.readAsDataURL(file);
+}
+
+function addJob() {
+    let title = document.getElementById('jobTitle').value.trim();
+    let desc = document.getElementById('jobDesc').value.trim();
+    let company = document.getElementById('companyName').value.trim();
+    let rating = document.getElementById('jobRating').value;
+
+    if(!title || !desc || !company) {
+        alert('Please fill all fields.');
+        return;
+    }
+
+    let jobs = JSON.parse(localStorage.getItem('jobs')) || [];
+    jobs.push({title, desc, company, rating});
+    localStorage.setItem('jobs', JSON.stringify(jobs));
+	
+	document.getElementById('jobTitle').value = '';
+    document.getElementById('jobDesc').value = '';
+    document.getElementById('companyName').value = '';
+    document.getElementById('jobRating').value = '';
+
+    displayEmployerJobs();
+}
+
+function displayEmployerJobs() {
+    let jobs = JSON.parse(localStorage.getItem('jobs')) || [];
+    let div = document.getElementById('employerJobs');
+    div.innerHTML = '';
+    jobs.forEach((job) => {
+        let jobDiv = document.createElement('div');
+        jobDiv.className = 'job-card';
+        jobDiv.innerHTML = `<strong>${job.title}</strong> <br> Company: ${job.company} <br> Rating: ${job.rating || 'N/A'} <br> Description: ${job.desc}`;
+        div.appendChild(jobDiv);
+    });
+}
+function displayAdminApplications() {
+    let applications = JSON.parse(localStorage.getItem('applications')) || [];
+    let div = document.getElementById('adminApplications');
+    div.innerHTML = '';
+
+    if(applications.length === 0) {
+        div.innerText = 'No applications yet.';
+        return;
+    }
+
+    applications.forEach((app) => {
+        let appDiv = document.createElement('div');
+        appDiv.className = 'job-card';
+        appDiv.innerHTML = `
+Student: ${app.student} (${app.studentEmail})<br>
+Job: ${app.jobTitle}<br>
+Company: ${app.company}<br>
+Rating: ${app.rating}<br>
+
+<a href="${app.cv}" download="${app.fileName}">Download CV</a>
+`;
+        div.appendChild(appDiv);
+    });
+}
+</script>
+</body>
+</html>
